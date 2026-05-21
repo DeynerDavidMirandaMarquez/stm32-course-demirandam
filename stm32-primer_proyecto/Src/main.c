@@ -49,6 +49,10 @@ int main(void)
 	overflow_demo = overflow_demo + 1; // predicción: 257
 	overflow_demo = 735;
 
+	for(uint16_t counter = 0; counter < 735; counter++){
+		overflow_demo++;
+	}
+
 	/* Loop forever */
 
 	while(1){
