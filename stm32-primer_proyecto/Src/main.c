@@ -17,41 +17,39 @@
  */
 
 #include <stdint.h>
+#include "stm32f411xe.h"
 
 //#if !defined(__SOFT_FP__) && defined(__ARM_FP)
   //#warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 //#endif
 
-uint8_t dummy_8bit = 0;
-uint16_t dummy_16bit = 0;
-uint32_t dummy_32bit = 0;
-uint16_t dummy_16bit_dec = 0;
-uint16_t dummy_16bit_hex = 0;
-uint16_t dummy_16bit_bin = 0;
-uint8_t overflow_demo = 0;
+
+
+
 
 int main(void)
 {
+	/*Agregando el encendedor del RCC y enciendiendo el GPIOA*/
 
-	dummy_8bit = 123;
-	dummy_32bit = 456;
-	dummy_16bit = 789;
-	dummy_16bit_dec = 32;
-	dummy_16bit_hex = 0x20;
-	dummy_16bit_bin = 0b100000;
-	dummy_16bit_bin = dummy_16bit_bin << 3; //prediccion: 0b100000000
-	dummy_16bit_bin = dummy_16bit_bin >> 3; //prediccion: 0b100000
-	/* Incremento el valor de dummy8bit en 1 y lo cargo en la varibale overflow */
-	dummy_8bit = 255;
-	dummy_16bit = 255;
-	dummy_32bit = 255;
-	overflow_demo = dummy_8bit + 1; // predicción: 256
-	overflow_demo = overflow_demo + 1; // predicción: 257
-	overflow_demo = 735;
+	RCC->AHB1ENR |= (1<<0); //RCC->AHB1ENR |= RCC_AHBqENR_GPIOAEN
 
-	for(uint16_t counter = 0; counter < 735; counter++){
-		overflow_demo++;
-	}
+	/*Verificando que bit hay en el modregister del gpio*/
+
+	GPIOA->MODER |= GPIO_MODER_MODE0_1;
+	GPIOA->MODER |= (0b01 << GPIO_MODER_MODE5_Pos);
+
+	/*Hacer un codigo que inicie el RCC, que luego en el registro quede en push pull
+	 y luego encender el led*/
+	GPIOA->MODER |= (0b01 << GPIO_MODER_MODE5_Pos);
+	/*Configuramos el pin A5 como salida push-pull*/
+	GPIOA->OTYPER &= ~(GPIO_OTYPER_OT5);
+	/*Limpiando la posicion de los bits que deseo borrar*/
+	GPIOA->OSPEEDR &= (0b11 << GPIO_OSPEEDER_OSPEEDR5);
+	/*Seleccionando la velocidad fast*/
+	GPIOA->OSPEEDR &= (0b10 << GPIO_OSPEEDER_OSPEEDR5);
+	/*Escribir un 1 en la posicion 5 -> encender el led 2 (verde)*/
+	GPIOA->ODR |= (GPIO_ODR_OD5);
+
 
 	/* Loop forever */
 
