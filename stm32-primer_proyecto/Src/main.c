@@ -25,30 +25,102 @@
 
 
 
-
+//void TIM3_IRQHandler(void);
 
 int main(void)
 {
 	/*Agregando el encendedor del RCC y enciendiendo el GPIOA*/
 
-	RCC->AHB1ENR |= (1<<0); //RCC->AHB1ENR |= RCC_AHBqENR_GPIOAEN
+	//RCC->AHB1ENR |= (1<<0); //RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN
 
-	/*Verificando que bit hay en el modregister del gpio*/
-
-	GPIOA->MODER |= GPIO_MODER_MODE0_1;
-	GPIOA->MODER |= (0b01 << GPIO_MODER_MODE5_Pos);
 
 	/*Hacer un codigo que inicie el RCC, que luego en el registro quede en push pull
 	 y luego encender el led*/
+/*
 	GPIOA->MODER |= (0b01 << GPIO_MODER_MODE5_Pos);
-	/*Configuramos el pin A5 como salida push-pull*/
+	//Configuramos el pin A5 como salida push-pull
 	GPIOA->OTYPER &= ~(GPIO_OTYPER_OT5);
-	/*Limpiando la posicion de los bits que deseo borrar*/
+	//Limpiando la posicion de los bits que deseo borrar
 	GPIOA->OSPEEDR &= (0b11 << GPIO_OSPEEDER_OSPEEDR5);
-	/*Seleccionando la velocidad fast*/
+	//Seleccionando la velocidad fast
 	GPIOA->OSPEEDR &= (0b10 << GPIO_OSPEEDER_OSPEEDR5);
-	/*Escribir un 1 en la posicion 5 -> encender el led 2 (verde)*/
+	//Escribir un 1 en la posicion 5 -> encender el led 2 (verde)
 	GPIOA->ODR |= (GPIO_ODR_OD5);
+	GPIOA->MODER |= (1 << 10);
+	GPIOA->MODER &= ~(1 << 11);
+
+	while (1){
+		GPIOA->ODR ^= (1 << 5);
+	} // encender el led y parpadear
+
+	/*Configurando el TIM3
+	/*Limpiamos la posicion TIM3
+	RCC->APB1ENR &= ~(RCC_APB1ENR_TIM3EN);
+	/*Activamos señal de reloj
+	RCC->APB1ENR |= RCC_APB1ENR_TIM3EN;
+	GPIOA->MODER |= GPIO_MODER_MODER5_Pos;
+
+*/
+
+	// CLASE JUEVES 28 MAYO
+	RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+	RCC->APB1ENR |= RCC_APB1ENR_TIM3EN;
+	//Verificando que bit hay en el modregister del gpio
+
+	GPIOA->MODER &= ~(0b11 << GPIO_MODER_MODE5_Pos);
+	GPIOA->MODER |= (0b01 << GPIO_MODER_MODE5_Pos);
+
+	GPIOA->OTYPER &= ~(GPIO_OTYPER_OT5);
+	GPIOA->OSPEEDR |= (0b10 << GPIO_OSPEEDR_OSPEED5_Pos);
+
+	TIM3->ARR = 249; // para generar señal de 250ms
+	TIM3->PSC = 15999; // señal que incrementa el CNT de 1kHz
+	TIM3->CNT = 0; // Reiniciamos el CNT (no es necesario)
+	TIM3->CR1 &= ~(TIM_CR1_DIR); // ponerla en cero para que cuente hacia arriba
+	TIM3->CR1 &= ~(TIM_CR1_ARPE); // Activamos registro precarga del ARR	__NVIC_EnableIRQ(TIM3_IRQn); //Activamos la IRQ de TIM3 para que NVIC reciba señales de ella
+	TIM3->CR1 |= (TIM_CR1_ARPE);
+	__NVIC_EnableIRQ(TIM3_IRQn);
+	TIM3->SR &= ~(TIM_SR_UIF); // bajamos la bandera de la interrupcion del TIM3 (TIM_SR_UIF=0 por defecto)
+	TIM3->DIER &= ~(TIM_DIER_UIE); //Es el enable, aseguramos cero
+	TIM3->DIER |= (TIM_DIER_UIE); // ponemos un 1
+	//TIM3->CR1 &= ~(TIM_CR1_CEN); // garantizamos cero
+	TIM3->CR1 |= TIM_CR1_CEN; // garantizamos 1
+
+
+
+/*
+
+typedef	enum{
+		IDLE,
+		CLOSED,
+		OPEN,
+	} torniquete_states_t;
+
+switch() {
+	case IDLE: {}
+	case CLOSED: {}
+	case OPEN: {}
+	default:
+}
+
+*/
+
+	RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+	GPIOA->MODER &= ~(GPIO_MODER_MODER5);
+	GPIOA->MODER |= (0b01 << GPIO_MODER_MODER5_Pos);
+	GPIOA->OTYPER &= ~(GPIO_OTYPER_OT5);
+	GPIOA->ODR |= (1<<5);
+
+	if(!(GPIOA->OTYPER && GPIOA->MODER)){
+		GPIOA->ODR &= ~(GPIO_ODR_OD5);
+	}
+
+
+
+
+
+
+
 
 
 	/* Loop forever */
@@ -57,4 +129,13 @@ int main(void)
 	}
 
 	return 0;
+}
+
+
+void TIM3_IRQHandler(void){ //ISR del TIM3
+
+	if(TIM3->SR && TIM_SR_UIF){ //evalúa si la flag está arriba, en ese caso entra al if
+		GPIOA->ODR ^= GPIO_ODR_OD5;
+		TIM3->SR &= ~(TIM_SR_UIF);
+	}
 }
